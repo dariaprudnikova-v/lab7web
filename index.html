@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лабораторная работа №7 — Вариант 5 (Date, рабочие дни, стаж)</title>
+    <style>
+        * {
+            font-family: Verdana, Geneva, Tahoma, sans-serif;
+            font-size: 16px;
+        }
+        body {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #e6f0fa;
+        }
+        h1, h2 {
+            color: #2c3e50;
+        }
+        .task {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .date-range {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            margin-bottom: 15px;
+        }
+        .date-range div {
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        input[type="date"] {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .result {
+            background-color: #ecf0f1;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+        .employee-block {
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            background-color: #fff;
+        }
+        .employee-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        .employee-table th, .employee-table td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: left;
+        }
+        .employee-table th {
+            background-color: #3498db;
+            color: white;
+        }
+        .category-card {
+            background: #e9ecef;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            display: inline-block;
+            width: 100px;
+            margin-right: 15px;
+        }
+        .bar-container {
+            background-color: #ddd;
+            height: 30px;
+            margin: 5px 0;
+            border-radius: 4px;
+        }
+        .bar {
+            background-color: #3498db;
+            height: 100%;
+            color: white;
+            text-align: right;
+            padding-right: 5px;
+            border-radius: 4px;
+            line-height: 30px;
+        }
+        .legend {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+            justify-content: center;
+        }
+        .legend-color {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            vertical-align: middle;
+            margin-right: 5px;
+        }
+        .reset-storage-btn {
+            background-color: #e67e22;
+            margin-left: 10px;
+        }
+        .reset-storage-btn:hover {
+            background-color: #d35400;
+        }
+    </style>
+</head>
+<body>
+    <h1>Лабораторная работа №7</h1>
+    <h2>Использование объектной модели DOM (объект Date)</h2>
+    <p>Вариант 5</p>
+
+    <div class="task">
+        <h2>Задача 1. Рабочие и выходные дни между датами</h2>
+        <div class="date-range">
+            <div>
+                <label for="startDate">Начальная дата:</label>
+                <input type="date" id="startDate" onchange="saveDatesToLocalStorage()">
+            </div>
+            <div>
+                <label for="endDate">Конечная дата:</label>
+                <input type="date" id="endDate" onchange="saveDatesToLocalStorage()">
+            </div>
+            <button onclick="calculateDays()">Рассчитать</button>
+        </div>
+        <div class="result" id="daysResult">
+            <p>Рабочих дней: <span id="workDays">0</span></p>
+            <p>Выходных дней: <span id="weekendDays">0</span></p>
+        </div>
+    </div>
+
+    <div class="task">
+        <h2>Задача 2. Анкета сотрудников (стаж, категории, диаграмма)</h2>
+        <div id="employeeForm"></div>
+        <button onclick="processEmployees()">Рассчитать стаж</button>
+        <button onclick="resetAllData()" class="reset-storage-btn">Сбросить все данные</button>
+        <div id="employeesResult"></div>
+    </div>
+
+    <script>
+        function saveEmployeesToLocalStorage() {
+            localStorage.setItem('employees', JSON.stringify(employees));
+        }
+
+        function loadEmployeesFromLocalStorage() {
+            const stored = localStorage.getItem('employees');
+            if (stored) {
+                return JSON.parse(stored);
+            }
+            return null;
+        }
+
+        function saveDatesToLocalStorage() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const dates = { startDate, endDate };
+            localStorage.setItem('dates', JSON.stringify(dates));
+        }
+
+        function loadDatesFromLocalStorage() {
+            const stored = localStorage.getItem('dates');
+            if (stored) {
+                const dates = JSON.parse(stored);
+                if (dates.startDate) document.getElementById('startDate').value = dates.startDate;
+                if (dates.endDate) document.getElementById('endDate').value = dates.endDate;
+            }
+        }
+
+        // сброс данных 
+        function resetAllData() {
+            localStorage.removeItem('employees');
+            localStorage.removeItem('dates');
+            const exampleEmployees = [
+                { name: 'Иванов', date: '2023-01-15' },
+                { name: 'Петров', date: '2022-06-10' },
+                { name: 'Сидоров', date: '2020-12-01' },
+                { name: 'Козлов', date: '2019-03-20' },
+                { name: 'Николаев', date: '2024-10-05' },
+                { name: 'Алексеев', date: '2021-07-19' }
+            ];
+            for (let i = 0; i < employees.length; i++) {
+                employees[i].name = exampleEmployees[i].name;
+                employees[i].hireDate = exampleEmployees[i].date;
+            }
+            saveEmployeesToLocalStorage();
+            buildForm(); 
+            const today = new Date();
+            const nextWeek = new Date();
+            nextWeek.setDate(today.getDate() + 7);
+            const formatDate = (date) => date.toISOString().slice(0,10);
+            document.getElementById('startDate').value = formatDate(today);
+            document.getElementById('endDate').value = formatDate(nextWeek);
+            saveDatesToLocalStorage();
+            calculateDays();
+            processEmployees(); 
+            alert('Все данные сброшены к примерам по умолчанию.');
+        }
+
+        // ЗАДАЧА 1 
+        function calculateDays() {
+            const startInput = document.getElementById('startDate');
+            const endInput = document.getElementById('endDate');
+            const workSpan = document.getElementById('workDays');
+            const weekendSpan = document.getElementById('weekendDays');
+
+            const startStr = startInput.value;
+            const endStr = endInput.value;
+
+            if (!startStr || !endStr) {
+                alert('Выберите обе даты!');
+                return;
+            }
+
+            let start = new Date(startStr);
+            let end = new Date(endStr);
+
+            if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+                alert('Некорректный формат даты');
+                return;
+            }
+            if (start > end) {
+                alert('Начальная дата не может быть позже конечной');
+                return;
+            }
+
+            let work = 0, weekend = 0;
+            let current = new Date(start);
+            current.setHours(0, 0, 0, 0);
+            let endDate = new Date(end);
+            endDate.setHours(0, 0, 0, 0);
+
+            while (current <= endDate) {
+                const dayOfWeek = current.getDay();
+                if (dayOfWeek === 0 || dayOfWeek === 6) {
+                    weekend++;
+                } else {
+                    work++;
+                }
+                current.setDate(current.getDate() + 1);
+            }
+
+            workSpan.textContent = work;
+            weekendSpan.textContent = weekend;
+            saveDatesToLocalStorage();
+        }
+
+        // ЗАДАЧА 2 
+        let employees = [];
+
+        for (let i = 0; i < 6; i++) {
+            employees.push({ name: '', hireDate: '' });
+        }
+
+        const savedEmployees = loadEmployeesFromLocalStorage();
+        if (savedEmployees) {
+            for (let i = 0; i < employees.length && i < savedEmployees.length; i++) {
+                employees[i].name = savedEmployees[i].name;
+                employees[i].hireDate = savedEmployees[i].hireDate;
+            }
+        } else {
+            const exampleEmployees = [
+                { name: 'Иванов', date: '2023-01-15' },
+                { name: 'Петров', date: '2022-06-10' },
+                { name: 'Сидоров', date: '2020-12-01' },
+                { name: 'Козлов', date: '2019-03-20' },
+                { name: 'Николаев', date: '2024-10-05' },
+                { name: 'Алексеев', date: '2021-07-19' }
+            ];
+            for (let i = 0; i < 6; i++) {
+                employees[i].name = exampleEmployees[i].name;
+                employees[i].hireDate = exampleEmployees[i].date;
+            }
+            saveEmployeesToLocalStorage();
+        }
+
+        function buildForm() {
+            const container = document.getElementById('employeeForm');
+            let html = '';
+            for (let i = 0; i < employees.length; i++) {
+                html += `<div class="employee-block">
+                            <strong>Сотрудник ${i+1}</strong><br>
+                            Фамилия: <input type="text" id="name${i}" value="${escapeHtml(employees[i].name)}" placeholder="Введите фамилию"><br>
+                            Дата приёма: <input type="date" id="date${i}" value="${employees[i].hireDate}">
+                         </div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        function saveFromForm() {
+            for (let i = 0; i < employees.length; i++) {
+                const nameInput = document.getElementById(`name${i}`);
+                const dateInput = document.getElementById(`date${i}`);
+                if (nameInput) employees[i].name = nameInput.value.trim();
+                if (dateInput) employees[i].hireDate = dateInput.value;
+            }
+            saveEmployeesToLocalStorage();
+        }
+
+        function isValidEmployee(emp) {
+            if (!emp.name) return false;
+            if (!emp.hireDate) return false;
+            const date = new Date(emp.hireDate);
+            return !isNaN(date.getTime());
+        }
+
+        function calculateYears(hireDateStr) {
+            const hire = new Date(hireDateStr);
+            const today = new Date();
+            const diffMs = today - hire;
+            const msPerYear = 365.25 * 24 * 3600 * 1000;
+            return diffMs / msPerYear;
+        }
+
+        function getCategory(years) {
+            if (years < 1) return 'молодой';
+            if (years < 5) return 'опытный';
+            return 'ветеран';
+        }
+
+        function processEmployees() {
+            saveFromForm(); 
+
+            let allValid = true;
+            for (let emp of employees) {
+                if (!isValidEmployee(emp)) {
+                    alert('Пожалуйста, заполните все поля (фамилия и дата приёма) корректно.');
+                    allValid = false;
+                    break;
+                }
+            }
+            if (!allValid) return;
+
+            const results = [];
+            const categoryCount = { молодой: 0, опытный: 0, ветеран: 0 };
+
+            for (let emp of employees) {
+                const years = calculateYears(emp.hireDate);
+                const cat = getCategory(years);
+                results.push({
+                    name: emp.name,
+                    hireDate: emp.hireDate,
+                    years: years.toFixed(2),
+                    category: cat
+                });
+                categoryCount[cat]++;
+            }
+
+            let html = '<h3>Результаты расчёта стажа</h3>';
+            html += '<table class="employee-table">';
+            html += '<tr><th>Фамилия</th><th>Дата приёма</th><th>Стаж (лет)</th><th>Категория</th></tr>';
+            results.forEach(r => {
+                html += `<tr><td>${escapeHtml(r.name)}</td><td>${r.hireDate}</td><td>${r.years}</td><td>${r.category}</td></tr>`;
+            });
+            html += '</table>';
+
+            html += '<h3>Распределение по категориям</h3>';
+            for (let cat in categoryCount) {
+                html += `<div class="category-card">${cat}<br><strong>${categoryCount[cat]} чел.</strong></div>`;
+            }
+
+            const total = employees.length;
+            const colors = { молодой: '#2ecc71', опытный: '#3498db', ветеран: '#f39c12' };
+            html += '<h3>Диаграмма распределения</h3>';
+            for (let cat in categoryCount) {
+                const percent = (categoryCount[cat] / total) * 100;
+                html += `<div>
+                            ${cat}
+                            <div class="bar-container">
+                                <div class="bar" style="width: ${percent}%; background-color: ${colors[cat]}">
+                                    ${categoryCount[cat]} (${Math.round(percent)}%)
+                                </div>
+                            </div>
+                         </div>`;
+            }
+            html += '<div class="legend">';
+            for (let cat in colors) {
+                html += `<div><span class="legend-color" style="background-color: ${colors[cat]};"></span> ${cat}</div>`;
+            }
+            html += '</div>';
+
+            document.getElementById('employeesResult').innerHTML = html;
+        }
+
+        window.onload = function() {
+            buildForm();                
+            loadDatesFromLocalStorage(); 
+            if (!document.getElementById('startDate').value) {
+                const today = new Date();
+                const nextWeek = new Date();
+                nextWeek.setDate(today.getDate() + 7);
+                const formatDate = (date) => date.toISOString().slice(0,10);
+                document.getElementById('startDate').value = formatDate(today);
+                document.getElementById('endDate').value = formatDate(nextWeek);
+                saveDatesToLocalStorage();
+            }
+            calculateDays();          
+            processEmployees();       
+        };
+    </script>
+</body>
+</html>
